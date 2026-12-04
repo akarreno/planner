@@ -7,13 +7,19 @@ export const state = {
   days: new Map(),    // id → { id, date, fold, arch }
   lines: new Map(),   // id → { id, c: container id (day, template or LATER), pos, text, ind, done, fold }
   tpls: new Map(),    // id → { id, name, pos, fold }
-  prefs: { hideDone: true, laterFold: false, accent: 'indigo' },
+  cfg: new Map(),     // settings that follow the person across devices: 'settings' → { id, accent }
+  prefs: { hideDone: true, laterFold: false },   // settings that stay on this device
   // Sync bookkeeping: the signed-in account, the newest server time seen, and records changed here but not sent yet.
   sync: { uid: null, since: null, dirty: new Map() },   // dirty: record id → kind
 };
 // Record kinds as sync names them.
-export const KINDS = { d: state.days, l: state.lines, t: state.tpls };
-const kindOf = map => map === state.lines ? 'l' : map === state.days ? 'd' : 't';
+export const KINDS = { d: state.days, l: state.lines, t: state.tpls, p: state.cfg };
+const kindOf = map => map === state.lines ? 'l' : map === state.days ? 'd' : map === state.tpls ? 't' : 'p';
+const planner = () => [state.days, state.lines, state.tpls];   // what a restore or a first sync swaps; settings stay
+
+// The app's main color, kept in the synced settings record.
+export const accent = () => state.cfg.get('settings')?.accent ?? 'indigo';
+export const setAccent = key => update(state.cfg, 'settings', { id: 'settings', accent: key });
 const byContainer = new Map();   // container id → Set of line ids
 const listeners = new Set(), dirtyListeners = new Set();
 const KEY = 'planner.v1';
@@ -140,7 +146,7 @@ export function applyRemote(changes) {
 // Swaps everything for records from sync (a device's first sync with an account that has data).
 export function replaceAll(changes) {
   remote = true;
-  try { for (const map of Object.values(KINDS)) for (const id of [...map.keys()]) remove(map, id); } finally { remote = false; }
+  try { for (const map of planner()) for (const id of [...map.keys()]) remove(map, id); } finally { remote = false; }
   state.sync.dirty.clear();
   applyRemote(changes);
 }
@@ -148,7 +154,7 @@ export function replaceAll(changes) {
 // Swaps the planner for a saved copy ({ days, lines, tpls }) as one undoable step; returns the undo.
 export function restoreCopy({ days, lines, tpls }) {
   return tx(() => {
-    for (const map of Object.values(KINDS)) for (const id of [...map.keys()]) remove(map, id);
+    for (const map of planner()) for (const id of [...map.keys()]) remove(map, id);
     for (const d of days) set(state.days, d);
     for (const t of tpls) set(state.tpls, t);
     for (const l of lines) set(state.lines, l);
@@ -174,7 +180,7 @@ export function save() {
   const { days, lines, tpls, prefs, sync } = state;
   try {
     localStorage.setItem(KEY, JSON.stringify({
-      v: 2, days: [...days.values()], lines: [...lines.values()], tpls: [...tpls.values()], prefs,
+      v: 2, days: [...days.values()], lines: [...lines.values()], tpls: [...tpls.values()], cfg: [...state.cfg.values()], prefs,
       sync: { uid: sync.uid, since: sync.since, dirty: [...sync.dirty] },
     }));
   } catch { /* storage blocked or full: keep working in memory */ }
@@ -186,12 +192,14 @@ export function load() {
   if (data?.v !== 1 && data?.v !== 2) return false;
   for (const d of data.days) state.days.set(d.id, d);
   for (const t of data.tpls) state.tpls.set(t.id, t);
+  for (const c of data.cfg ?? []) state.cfg.set(c.id, c);
   for (const l of data.lines) { state.lines.set(l.id, l); reindex(l); }
   for (const l of state.lines.values()) if ('hl' in l) set(state.lines, fromLineHighlight(l));
   tidyAll();
   if (data.v === 2) {   // version 1 had other defaults: keep the new ones
     state.prefs = { ...state.prefs, ...data.prefs };
     state.sync = { ...data.sync, dirty: new Map(data.sync.dirty) };
+    if (data.prefs?.accent && data.prefs.accent !== 'indigo' && !state.cfg.has('settings')) setAccent(data.prefs.accent);   // was kept per device
   }
   return true;
 }

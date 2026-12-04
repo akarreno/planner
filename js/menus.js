@@ -1,6 +1,6 @@
 // Sheets and undoable actions: menus, Fill days, Move to, import, copy, and the sync account.
 import {
-  state, LATER, tx, tidy, canUndo, canRedo, restoreCopy, update, add, remove, uid, setPref, linesOf, moveBlock, moveLines, removeLines, removeDay,
+  state, LATER, accent, setAccent, tx, tidy, canUndo, canRedo, restoreCopy, update, add, remove, uid, setPref, linesOf, moveBlock, moveLines, removeLines, removeDay,
   fillDays, replacePlanner, copyLines, liveRows, addToPlanner, importTemplateList, activeDays, archivedDays, templates, dayOn, ensureDay,
 } from './store.js';
 import { dayTitle, shortDay, today, addDays, weekday, importNote, importTemplates, exportText, linesText, safeUrl } from './parse.js';
@@ -303,10 +303,10 @@ function restoreSheet(api, date) {
 
 // ---- App ----
 
-// The main color of the app, for this device. Black & white and Gray use no color at all.
+// The main color of the app, on all your devices. Black & white and Gray use no color at all.
 function colorSheet() {
   choose('Color', Object.entries(ACCENTS).map(([key, [label, swatch]]) =>
-    ({ label, swatch, checked: (state.prefs.accent ?? 'indigo') === key, run: () => setPref('accent', key) })));
+    ({ label, swatch, checked: accent() === key, run: () => setAccent(key) })));
 }
 
 export const mainMenu = () => choose('Planner', [
@@ -317,7 +317,7 @@ export const mainMenu = () => choose('Planner', [
   { label: 'Templates', hint: String(templates().length), run: () => go('tpl') },
   { label: 'Archive', hint: String(archivedDays().length), run: () => go('arch') },
   { label: 'Show done lines', checked: !state.prefs.hideDone, run: () => setPref('hideDone', !state.prefs.hideDone) },
-  { label: 'Color', hint: ACCENTS[state.prefs.accent]?.[0] ?? 'Indigo', run: colorSheet },
+  { label: 'Color', hint: ACCENTS[accent()]?.[0] ?? 'Indigo', run: colorSheet },
   account.on && { label: 'Sync', hint: syncHint(), run: () => (!account.fb ? toast('Still connecting. Try again in a moment.') : account.user ? accountSheet() : signInSheet()) },
   account.user && { label: 'Backups', hint: account.backupError ? 'Problem' : '', run: backupsSheet },
   { label: 'Import planner note…', run: importSheet },

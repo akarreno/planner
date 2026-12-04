@@ -3,6 +3,7 @@
 :root {
   --bg: #f5f6f8;
   --surface: #ffffff;
+  --row: var(--bg);   /* rows and fields inside sheets */
   --fg: #16181d;
   --muted: #676e7e;
   --faint: #a2a8b4;
@@ -32,16 +33,16 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #000000; --surface: #16181d; --fg: #e8eaef; --muted: #979daa; --faint: #5f6572; --rule: #2a2e37;
+    --bg: #000000; --surface: #000000; --row: #16181d; --fg: #e8eaef; --muted: #979daa; --faint: #5f6572; --rule: #2a2e37;
     --accent: var(--a-dark); --accent-soft: var(--a-dark-soft); --now: #ff5f5a; --done: #45c485; --danger: #ff6a63; --warn: #f0b440; --find: #6b5413; --on-color: #0f1115; --hl-purple: #4b3d7a; --hl-pink: #6e3050; --hl-orange: #6e4816; --hl-mint: #1d5a42; --hl-blue: #24466f;
-    --toast-bg: #e8eaef; --toast-fg: #16181d; --toast-link: var(--a-light); --shadow: 0 10px 30px rgb(0 0 0 / .5);
+    --toast-bg: #1c1e23; --toast-fg: #e8eaef; --toast-link: var(--a-dark); --shadow: 0 10px 30px rgb(0 0 0 / .5);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #000000; --surface: #16181d; --fg: #e8eaef; --muted: #979daa; --faint: #5f6572; --rule: #2a2e37;
+  --bg: #000000; --surface: #000000; --row: #16181d; --fg: #e8eaef; --muted: #979daa; --faint: #5f6572; --rule: #2a2e37;
   --accent: var(--a-dark); --accent-soft: var(--a-dark-soft); --now: #ff5f5a; --done: #45c485; --danger: #ff6a63; --warn: #f0b440; --find: #6b5413; --on-color: #0f1115; --hl-purple: #4b3d7a; --hl-pink: #6e3050; --hl-orange: #6e4816; --hl-mint: #1d5a42; --hl-blue: #24466f;
-  --toast-bg: #e8eaef; --toast-fg: #16181d; --toast-link: var(--a-light); --shadow: 0 10px 30px rgb(0 0 0 / .5);
+  --toast-bg: #1c1e23; --toast-fg: #e8eaef; --toast-link: var(--a-dark); --shadow: 0 10px 30px rgb(0 0 0 / .5);
   color-scheme: dark;
 }
 
@@ -52,7 +53,7 @@
 :root[data-accent="orange"] { --a-light: #cf6208; --a-light-soft: #fdeddc; --a-dark: #ff9f45; --a-dark-soft: #3d2410; }
 :root[data-accent="pink"] { --a-light: #d0306a; --a-light-soft: #fde5ee; --a-dark: #ff7aa8; --a-dark-soft: #40182a; }
 :root[data-accent="gray"] { --a-light: #5b6270; --a-light-soft: #eceef2; --a-dark: #a0a7b4; --a-dark-soft: #26292f; }
-:root[data-accent="mono"] { --a-light: #16181d; --a-light-soft: #e9eaed; --a-dark: #f2f3f6; --a-dark-soft: #2a2c31; }
+:root[data-accent="mono"] { --a-light: #16181d; --a-light-soft: #e9eaed; --a-dark: #e8eaef; --a-dark-soft: #26282d; }   /* dark: same brightness as the text, never brighter */
 
 [hidden] { display: none !important; }
 /* Feel like an app, not a page: no tap flash, no page bounce, no double-tap zoom delay. */
@@ -268,7 +269,7 @@ body.selecting .ln { cursor: pointer; }
 .sw.go .sa.next { flex-grow: 0; padding: 0; }
 body.dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; }
 .ln.lift { opacity: .3; }
-.ghost { position: fixed; top: 0; z-index: 20; box-sizing: border-box; margin: 0; background: var(--surface); box-shadow: var(--shadow); pointer-events: none; }
+.ghost { position: fixed; top: 0; z-index: 20; box-sizing: border-box; margin: 0; background: var(--surface); box-shadow: var(--shadow), 0 0 0 1px var(--rule); pointer-events: none; }
 .ghost[data-more]::after {
   content: attr(data-more); position: absolute; top: 6px; right: 8px; padding: 3px 7px; border-radius: 999px;
   background: var(--accent); color: var(--on-color); font: 650 12px/1 var(--ui);
@@ -326,7 +327,7 @@ body.dragging .selbar { display: none; }
   position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 30;
   display: flex; align-items: center; gap: 16px; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box;
   padding: 10px 12px 10px 16px; border-radius: 12px; transform: translateX(-50%);
-  background: var(--toast-bg); color: var(--toast-fg); box-shadow: var(--shadow); font-size: 15px;
+  background: var(--toast-bg); color: var(--toast-fg); box-shadow: var(--shadow), 0 0 0 1px var(--rule); font-size: 15px;
   transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
 }
 @starting-style { .toast { opacity: 0; transform: translate(-50%, 8px); } }
@@ -340,7 +341,7 @@ body.selecting .toast { bottom: calc(108px + env(safe-area-inset-bottom, 0px)); 
 /* ---- Sheets ---- */
 .sheet {
   width: min(560px, 100%); max-width: 100%; max-height: min(86dvh, 760px); box-sizing: border-box;
-  margin: auto auto 0; padding: 0; border: 0; border-radius: 16px 16px 0 0;
+  margin: auto auto 0; padding: 0; border: 1px solid var(--rule); border-bottom: 0; border-radius: 16px 16px 0 0;
   background: var(--surface); color: var(--fg); box-shadow: var(--shadow);
 }
 .sheet[open] { display: flex; flex-direction: column; transition: transform 300ms var(--ease-drawer), opacity 200ms var(--ease-out); }
@@ -357,7 +358,7 @@ body.selecting .toast { bottom: calc(108px + env(safe-area-inset-bottom, 0px)); 
 .sh-b { display: flex; flex-direction: column; gap: 8px; overflow: auto; overscroll-behavior: contain; padding: 4px 16px calc(18px + env(safe-area-inset-bottom, 0px)); }
 .act {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 50px;
-  padding: 0 16px; border: 0; border-radius: 12px; background: var(--bg); font-size: .94rem; text-align: left; cursor: pointer;
+  padding: 0 16px; border: 0; border-radius: 12px; background: var(--row); font-size: .94rem; text-align: left; cursor: pointer;
 }
 .act.danger { color: var(--danger); }
 .act .ic { color: var(--accent); }
@@ -369,7 +370,7 @@ body.selecting .toast { bottom: calc(108px + env(safe-area-inset-bottom, 0px)); 
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 input, select, textarea {
   min-width: 0; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px;
-  background: var(--bg); color: var(--fg); font: max(16px, .94rem) var(--ui);   /* under 16px, iOS zooms in on focus */
+  background: var(--row); color: var(--fg); font: max(16px, .94rem) var(--ui);   /* under 16px, iOS zooms in on focus */
 }
 textarea { min-height: 38dvh; resize: vertical; line-height: 1.4; }
 .stack { display: flex; flex-direction: column; gap: 10px; }

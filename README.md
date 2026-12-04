@@ -16,7 +16,7 @@ Moving lines: swipe left for Tomorrow and Delete (a long swipe deletes at once);
 first; long-press and let go to select several lines (or ⌘-click, Shift-click), then move, mark done, delete,
 or drag them together. Lines moved or copied to a day land in time order, and lines without a time go to the start of the day. Copy… in
 select mode copies lines as text or onto other days. Undo and redo cover the last 20 changes. The menu's Color
-changes the app's main color (including Black & white and Gray), per device.
+changes the app's main color (including Black & white and Gray) on all your devices. Dark mode is true black.
 
 No framework and no build step: plain ES modules, plus a trimmed Firebase bundle in `vendor/`.
 

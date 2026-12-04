@@ -1,6 +1,6 @@
 // Draws the current screen from state. Sections and rows are keyed by id and only touched when
 // something about them changed, so the line being edited keeps its focus and caret.
-import { state, LATER, linesOf, activeDays, archivedDays, templates, dayOn } from './store.js';
+import { state, LATER, accent, linesOf, activeDays, archivedDays, templates, dayOn } from './store.js';
 import { segments, kind, clock, leadDate, headTitle, today, addDays, nowMinutes, clockLabel, afterMidnight, visibleText, findAll, NUMBERED } from './parse.js';
 import { h, icon } from './ui.js';
 
@@ -70,7 +70,7 @@ export const ACCENTS = {
   mono: ['Black & white', 'linear-gradient(90deg, #16181d 50%, #fff 50%)'],
 };
 function applyAccent() {
-  const a = ACCENTS[state.prefs.accent] ? state.prefs.accent : 'indigo', root = document.documentElement;
+  const a = ACCENTS[accent()] ? accent() : 'indigo', root = document.documentElement;
   if ((root.dataset.accent ?? 'indigo') === a) return;
   if (a === 'indigo') delete root.dataset.accent; else root.dataset.accent = a;
   try { localStorage.setItem('planner.accent', a); } catch { /* storage blocked */ }

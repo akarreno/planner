@@ -147,3 +147,23 @@ test('copying lines skips done ones, keeps structure, puts untimed lines first a
   assert.equal(s.linesOf(mon.id).length, 6, 'the originals stay');
   assert.ok(s.linesOf(tue.id).every(l => !l.done), 'copies are not done');
 });
+
+test('the color is a synced setting: sent as its own record, applied from other devices, and kept by a restore', async () => {
+  const s = await import('../js/store.js?accent');
+  assert.equal(s.accent(), 'indigo');
+  s.setAccent('teal');
+  assert.equal(s.accent(), 'teal');
+  assert.equal(s.state.sync.dirty.get('settings'), 'p', 'sent to the account like any record');
+  assert.equal(s.canUndo(), false, 'changing the color is not an undo step');
+  s.state.sync.dirty.clear();
+  s.applyRemote([{ id: 'settings', kind: 'p', rec: { id: 'settings', accent: 'mono' } }]);
+  assert.equal(s.accent(), 'mono', 'a change from another device applies');
+  assert.equal(s.state.sync.dirty.size, 0, 'and is not sent back');
+  s.restoreCopy({ days: [], lines: [], tpls: [] });   // a backup restore swaps the planner, not the settings
+  assert.equal(s.accent(), 'mono');
+  s.replaceAll([]);   // so does a device's first sync
+  assert.equal(s.accent(), 'mono');
+  s.state.sync.dirty.clear();
+  s.markAllDirty();
+  assert.equal(s.state.sync.dirty.get('settings'), 'p', 'a first upload includes it');
+});

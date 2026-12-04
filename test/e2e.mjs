@@ -87,6 +87,14 @@ const t0 = Date.now();
 const arrived = await until(async () => (await mac.locator('.ln', { hasText: 'Brush Teeth and floss' }).count()) > 0);
 log('edit phone → mac:', arrived, `${Date.now() - t0} ms`);
 
+// Color: chosen on the phone → appears on the Mac without a reload.
+const accentOf = page => page.evaluate(() => document.documentElement.dataset.accent ?? 'indigo');
+await phone.locator('#menu').click();
+await phone.locator('dialog .act', { hasText: 'Color' }).click();
+await phone.locator('dialog .act', { hasText: 'Teal' }).click();
+const tc = Date.now();
+log('color phone → mac:', await until(async () => (await accentOf(mac)) === 'teal'), `${Date.now() - tc} ms`);
+
 // Delete on the Mac (swipe left, then Delete) → gone on the phone.
 const target = mac.locator('section.day .ls > .ln', { hasText: 'Pay Rent' }).first();
 const box = await target.boundingBox();
@@ -129,6 +137,7 @@ log('offline edit reached mac after reconnect:', back, `${Date.now() - t2} ms`);
 await mac.reload();
 await mac.waitForSelector('.ln');
 log('mac after reload, signed in:', await until(async () => (await hint(mac)) === 'Up to date'));
+log('color still teal on the Mac after reload:', (await accentOf(mac)) === 'teal');
 // A friend: the owner creates their account with a throwaway password; they set their own through the
 // reset email, sign in, and get an empty planner of their own.
 await signUp('friend@example.com');
