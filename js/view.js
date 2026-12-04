@@ -80,6 +80,8 @@ export function render() {
   for (const [k, el] of sections) if (!keep.has(el)) sections.delete(k);
   place(main, want);
   document.body.classList.toggle('selecting', !!ui.sel);
+  // A line that looks edited but isn't (its focus was lost without a trace) goes back to normal.
+  for (const r of main.querySelectorAll('.ln.ed')) if (r.dataset.id !== ui.editing) { r.classList.remove('ed'); r.key = null; r.firstChild.contentEditable = 'false'; }
   $('selbar').hidden = !ui.sel;
   syncFold(list);
   showHits();

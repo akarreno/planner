@@ -24,14 +24,14 @@ export function endSelect() {
 }
 
 // A tap on a line picks it with its sub-items, or puts it back; with Shift, every line on screen from
-// the last tapped line to this one is picked.
+// the last tapped line to this one is picked. Putting back the last picked line ends select mode.
 export function tap(row, e) {
   startSelect();
   const id = row.dataset.id;
   if (e?.shiftKey && anchor && anchor !== id) range(anchor, id);
   else toggle(id, !ui.sel.has(id));
   anchor = id;
-  sync();
+  if (ui.sel.size) sync(); else endSelect();
 }
 
 // Picks a line (and its sub-items) if it isn't already, as a long press in select mode does.

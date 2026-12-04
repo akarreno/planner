@@ -5,8 +5,8 @@ import { backupIfDue } from './backup.js';
 import { today } from './parse.js';
 import { main, ui, archFold, render, go, search, setFinding, scrollToNow, scrollToDate } from './view.js';
 import { editAt, appendLine, undoLast, redoLast } from './edit.js';
-import { consumeClick } from './gestures.js';
-import { tap } from './select.js';
+import { consumeClick, reset } from './gestures.js';
+import { tap, endSelect } from './select.js';
 import { mainMenu, dayMenu, laterMenu, tplMenu, archive, restore, newTemplate, importSheet, importTemplatesSheet, setAccount } from './menus.js';
 import { fillIcons } from './ui.js';
 
@@ -144,7 +144,7 @@ document.addEventListener('keydown', e => {
 let hiddenAt = 0;
 setInterval(render, 30_000);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = Date.now(); store.save(); return; }
+  if (document.hidden) { hiddenAt = Date.now(); store.save(); reset(); endSelect(); return; }   // nothing stays half-done in the background
   render();
   if (Date.now() - hiddenAt > 30 * 60_000 && !document.body.classList.contains('editing')) scrollToNow();
 });

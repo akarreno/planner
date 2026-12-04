@@ -12,7 +12,7 @@ import { pick, chosen, endSelect } from './select.js';
 import { h, toast } from './ui.js';
 
 // FLICK: px per ms. BUTTON: width of each button a left swipe shows.
-const LONG_PRESS = 350, SLOP = 10, SWIPE = 72, FLICK = 0.45, BUTTON = 80, EDGE_TOP = 90, EDGE_BOTTOM = 70;
+const LONG_PRESS = 500, SLOP = 10, SWIPE = 72, FLICK = 0.45, BUTTON = 80, EDGE_TOP = 90, EDGE_BOTTOM = 70;
 let g = null;          // the gesture in progress
 let open = null;       // the line swiped open to show its buttons: { row, bg, slide }
 let swallow = false;   // eat the click that follows a gesture
@@ -45,6 +45,9 @@ function rowAt(target) {
   const row = target.closest?.('.ln');
   return row && !row.classList.contains('ed') && !row.closest('.ro') && !target.closest('button, a') ? row : null;
 }
+
+// Gives up a gesture that never ended (iOS sometimes drops the finger-up), so nothing stays lifted or dimmed.
+export function reset() { if (g) finish(false); }
 
 function begin(row, x, y, touch) {
   g = { row, x0: x, y0: y, x, y, mode: null, touch };

@@ -296,7 +296,8 @@ body.dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; 
 }
 @starting-style { .selbar { transform: translateY(100%); } }
 .selbar-h, .selbar-row { max-width: 520px; margin: 0 auto; }
-.selbar-h { display: flex; align-items: center; justify-content: space-between; padding-left: 4px; color: var(--muted); font-size: 14px; }
+.selbar-h { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding-left: 4px; color: var(--muted); font-size: 14px; }
+#sel-cancel { padding: 10px 8px; font-size: 16px; }
 .selbar-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .sb {
   display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 52px; padding: 6px 2px;
