@@ -350,5 +350,6 @@ export function importTemplates(text) {
 }
 
 // Back to Notes-style text: a title line, then the lines, with tabs and "- " for sub-items.
-export const exportText = blocks => blocks.map(({ title, lines }) => [title, ...lines.map(l =>
-  l.ind && l.text ? '\t'.repeat(l.ind) + (NUMBERED.test(l.text) ? '' : '- ') + l.text : l.text)].join('\n')).join('\n\n');
+const lineText = l => (l.ind && l.text ? '\t'.repeat(l.ind) + (NUMBERED.test(l.text) ? '' : '- ') + l.text : l.text);
+export const linesText = lines => lines.map(lineText).join('\n');
+export const exportText = blocks => blocks.map(({ title, lines }) => [title, ...lines.map(lineText)].join('\n')).join('\n\n');

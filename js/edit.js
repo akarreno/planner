@@ -17,13 +17,12 @@ const inMirror = () => !!cur?.row.classList.contains('mir');
 export function edit(row, offset, end) {
   const l = L.get(row.dataset.id), tx = row.firstChild;
   if (!l) return;
-  if (cur?.tx !== tx) {
-    cur = { id: l.id, row, tx };
-    ui.editing = l.id;
-    row.classList.add('ed');
-    tx.textContent = l.text;
-    tx.contentEditable = EDITABLE;
-  } else if (tx.textContent !== l.text) tx.textContent = l.text;
+  const fresh = !row.classList.contains('ed');   // set up again even if cur is stale, so a lost focus can't wedge a line
+  if (cur?.tx !== tx) cur = { id: l.id, row, tx };
+  ui.editing = l.id;
+  row.classList.add('ed');
+  tx.contentEditable = EDITABLE;
+  if (fresh || tx.textContent !== l.text) tx.textContent = l.text;
   if (document.activeElement !== tx) tx.focus();
   setCaret(tx, offset ?? l.text.length, end);
   syncBar();

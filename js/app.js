@@ -3,7 +3,7 @@ import * as store from './store.js';
 import { startSync } from './sync.js';
 import { backupIfDue } from './backup.js';
 import { today } from './parse.js';
-import { main, ui, archFold, render, go, search, setFinding, scrollToNow, scrollToDate } from './view.js';
+import { main, ui, archFold, healEdit, render, go, search, setFinding, scrollToNow, scrollToDate } from './view.js';
 import { editAt, appendLine, undoLast, redoLast } from './edit.js';
 import { consumeClick, reset } from './gestures.js';
 import { tap, endSelect } from './select.js';
@@ -47,6 +47,7 @@ async function connectAccount(config, emulator) {
   });
 }
 
+document.addEventListener('touchstart', () => requestAnimationFrame(healEdit), { passive: true, capture: true });
 $('menu').onclick = mainMenu;
 $('fold').onclick = foldAll;
 $('back').onclick = () => go('plan');

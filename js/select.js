@@ -3,7 +3,7 @@
 // and Shift-click with a mouse, and Select lines in the menu.
 import { state, LATER, block, activeDays, templates } from './store.js';
 import { main, ui, render, shownCount } from './view.js';
-import { moveSheet, moveNext, nextAction, setDone, removeWithUndo } from './menus.js';
+import { moveSheet, moveNext, nextAction, setDone, removeWithUndo, copySheet } from './menus.js';
 
 const $ = id => document.getElementById(id);
 const bar = $('selbar');
@@ -80,6 +80,7 @@ bar.addEventListener('click', e => {
   const lines = chosen();
   if (!lines.length) return;
   if (b.dataset.sel === 'move') return moveSheet(lines, endSelect);   // stays in select mode if the sheet is closed
+  if (b.dataset.sel === 'copy') return copySheet(lines, endSelect);
   endSelect();
   ({ next: moveNext, done: setDone, delete: removeWithUndo })[b.dataset.sel](lines);
 });

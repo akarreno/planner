@@ -1,9 +1,9 @@
 // Sheets and undoable actions: menus, Fill days, Move to, import, copy, and the sync account.
 import {
   state, LATER, tx, tidy, canUndo, canRedo, restoreCopy, update, add, remove, uid, setPref, linesOf, moveBlock, moveLines, removeLines, removeDay,
-  fillDays, replacePlanner, addToPlanner, importTemplateList, activeDays, archivedDays, templates, dayOn, ensureDay,
+  fillDays, replacePlanner, copyLines, liveRows, addToPlanner, importTemplateList, activeDays, archivedDays, templates, dayOn, ensureDay,
 } from './store.js';
-import { dayTitle, shortDay, today, addDays, weekday, importNote, importTemplates, exportText, safeUrl } from './parse.js';
+import { dayTitle, shortDay, today, addDays, weekday, importNote, importTemplates, exportText, linesText, safeUrl } from './parse.js';
 import { go, scrollToDate, shownCount } from './view.js';
 import { undoLast, redoLast } from './edit.js';
 import { startSelect } from './select.js';
@@ -72,6 +72,39 @@ export function moveSheet(lines, done = () => {}) {
     ...dates.map(d => ({ label: d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : shortDay(d), hint: d === t || d === addDays(t, 1) ? shortDay(d) : '', run: () => to(d, dayName(d)) })),
     here !== LATER && { label: 'Later', run: () => to(LATER, 'Later') },
   ], h('label', { className: 'field' }, 'Another date', other));
+}
+
+// Copy… for selected lines: as text for another app, or onto other days. done runs when one is chosen.
+// Lines that are done aren't copied.
+export function copySheet(lines, done = () => {}) {
+  const rows = liveRows(lines).filter(r => r.text.trim());
+  if (!rows.length) return toast('Nothing to copy: those lines are done.');
+  const n = plural(rows.length, 'line');
+  choose('Copy', [
+    { label: 'Copy as text', hint: n, run: () => { done(); copy(linesText(rows)); } },
+    { label: 'Copy to days…', hint: n, run: () => copyToDays(lines, rows.length, done) },
+  ]);
+}
+
+// A list of the next two weeks with a checkbox each; the lines are added to every ticked day, placed by time.
+function copyToDays(lines, count, done) {
+  const t = today(), dates = Array.from({ length: 14 }, (_, k) => addDays(t, k));
+  const boxes = dates.map(d => h('input', { type: 'checkbox', value: d, onchange: draw }));
+  const go = h('button', { className: 'primary', disabled: true }, 'Copy');
+  function draw() {
+    const n = boxes.filter(b => b.checked).length;
+    go.disabled = !n;
+    go.textContent = n ? `Copy to ${plural(n, 'day')}` : 'Copy';
+  }
+  go.onclick = () => {
+    const picked = boxes.filter(b => b.checked).map(b => b.value);
+    closeSheet();
+    done();
+    undoable(`Copied ${plural(count, 'line')} to ${plural(picked.length, 'day')}`, () => picked.forEach(d => copyLines(lines, ensureDay(d).id)));
+  };
+  sheet('Copy to days', h('p', { className: 'note' }, `${plural(count, 'line')}, not done. Lines with a time go in time order; the rest at the end of the day.`),
+    h('div', { className: 'fill-rows' }, dates.map((d, k) => h('label', { className: 'fill-row check' }, boxes[k], h('span', {}, shortDay(d)),
+      h('span', { className: 'hint' }, d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : dayOn(d) ? '' : 'Not planned yet')))), go);
 }
 
 // save(label, url) gets url null for "Remove link".

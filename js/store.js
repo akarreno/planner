@@ -258,28 +258,53 @@ export function moveBlock(blk, c, i, ind = blk[0].ind) {
   }
 }
 
+// A line and the deeper lines right after it, for each top-level line of these (rows with ind).
+function unitsOf(rows) {
+  const units = [];
+  let head = null;
+  for (const r of rows) if (head && r.ind > head.ind) units.at(-1).push(r); else { head = r; units.push([r]); }
+  return units;
+}
+
+// Where a line with this text goes in container c (not counting lines in skip): on a day, before the
+// first line timed later than it if it has a time; otherwise at the end.
+function indexFor(c, text, skip) {
+  const list = linesOf(c).filter(l => !skip.has(l.id)), t = state.days.has(c) ? clock(text) : null;
+  if (t == null) return list.length;
+  let prev = null;
+  const i = list.findIndex(l => { const m = l.ind ? null : afterMidnight(prev, clock(l.text)); if (m != null) prev = m; return m != null && m > t; });
+  return i < 0 ? list.length : i;
+}
+
 // Moves lines (in planner order) to another day, Later or a template as top-level lines. Each line goes
-// with the sub-items under it; on a day it goes before the first line timed later than it (if it has
-// a time), else at the end.
+// with the sub-items under it, placed by its time (see indexFor).
 export function moveLines(lines, c) {
   lines = lines.map(l => state.lines.get(l.id)).filter(Boolean);   // as they are now
-  const from = new Set(lines.map(l => l.c)), units = [];   // a line and the deeper lines right after it
-  for (const run of runs(lines)) {
-    let head = null;
-    for (const l of run) if (head && l.ind > head.ind) units.at(-1).push(l); else { head = l; units.push([l]); }
-  }
-  for (const unit of units) {
-    const ids = new Set(unit.map(l => l.id)), list = linesOf(c).filter(l => !ids.has(l.id));
-    const t = state.days.has(c) ? clock(unit[0].text) : null;
-    let i = list.length;
-    if (t != null) {
-      let prev = null;
-      i = list.findIndex(l => { const m = l.ind ? null : afterMidnight(prev, clock(l.text)); if (m != null) prev = m; return m != null && m > t; });
-      if (i < 0) i = list.length;
-    }
-    moveBlock(unit, c, i, 0);
-  }
+  const from = new Set(lines.map(l => l.c));
+  for (const unit of runs(lines).flatMap(unitsOf)) moveBlock(unit, c, indexFor(c, unit[0].text, new Set(unit.map(l => l.id))), 0);
   for (const x of from) tidy(x);
+  tidy(c);
+}
+
+// The lines that aren't done, as rows ({ text, ind }): a line under a done one moves up a level, and
+// one whose parents aren't in the list sits at the left edge. lines are in planner order.
+export function liveRows(lines) {
+  const out = [], above = [];   // above: the lines this one sits inside, { ind, done, at (indent kept) }
+  let c = null;
+  for (const l of lines) {
+    if (l.c !== c) { c = l.c; above.length = 0; }
+    while (above.length && above.at(-1).ind >= l.ind) above.pop();
+    const up = above.findLast(x => !x.done), at = up ? up.at + 1 : 0;
+    above.push({ ind: l.ind, done: l.done, at });
+    if (!l.done) out.push({ text: l.text, ind: at });
+  }
+  return out;
+}
+
+// Adds copies of the lines that aren't done to a day (or Later), not done, each placed by its time.
+export function copyLines(lines, c) {
+  const rows = liveRows(lines.map(l => state.lines.get(l.id)).filter(Boolean)).filter(r => r.text.trim());
+  for (const unit of unitsOf(rows)) insert(c, indexFor(c, unit[0].text, new Set()), unit.map(r => ({ text: r.text, ind: r.ind - unit[0].ind })));
   tidy(c);
 }
 

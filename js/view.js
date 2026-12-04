@@ -80,11 +80,21 @@ export function render() {
   for (const [k, el] of sections) if (!keep.has(el)) sections.delete(k);
   place(main, want);
   document.body.classList.toggle('selecting', !!ui.sel);
-  // A line that looks edited but isn't (its focus was lost without a trace) goes back to normal.
-  for (const r of main.querySelectorAll('.ln.ed')) if (r.dataset.id !== ui.editing) { r.classList.remove('ed'); r.key = null; r.firstChild.contentEditable = 'false'; }
+  healEdit();
   $('selbar').hidden = !ui.sel;
   syncFold(list);
   showHits();
+}
+
+// A line that looks edited but isn't (focus was lost without a focusout) goes back to normal.
+export function healEdit() {
+  for (const r of main.querySelectorAll('.ln.ed')) {
+    if (r.dataset.id === ui.editing && r.firstChild === document.activeElement) continue;
+    if (r.dataset.id === ui.editing) ui.editing = null;
+    r.classList.remove('ed');
+    r.key = null;
+    r.firstChild.contentEditable = 'false';
+  }
 }
 
 // Marks the searched text in the lines on screen, without touching them (CSS Custom Highlight API).

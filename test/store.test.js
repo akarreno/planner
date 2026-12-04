@@ -127,3 +127,23 @@ test('moving lines to a day puts timed ones in time order and keeps sub-items wi
   s.moveBlock([stamps, wake], s.LATER, 0, 0);
   assert.deepEqual(texts(s.LATER), ['Stamps', '07:00 Wake']);
 });
+
+test('copying lines skips done ones, keeps structure, and places timed lines by time', async () => {
+  const s = await import('../js/store.js?copy');
+  const texts = c => s.linesOf(c).map(l => '-'.repeat(l.ind) + l.text);
+  const mon = s.ensureDay('2026-10-12'), tue = s.ensureDay('2026-10-13');
+  s.insert(mon.id, 0, [
+    { text: '08:00 Gym', ind: 0 }, { text: 'Shoes', ind: 1 }, { text: 'Old thing', ind: 0 }, { text: 'Sub of old', ind: 1 },
+    { text: 'Call bank', ind: 0 }, { text: '[Sheet](https://example.com/s)', ind: 0 },
+  ]);
+  s.insert(tue.id, 0, [{ text: '07:00 Wake', ind: 0 }, { text: '12:00 Lunch', ind: 0 }]);
+  const [gym, shoes, old, sub, bank, link] = s.linesOf(mon.id);
+  s.update(s.state.lines, old.id, { done: true });
+  const all = [gym, shoes, old, sub, bank, link].map(l => s.state.lines.get(l.id));
+  assert.deepEqual(s.liveRows(all).map(r => '-'.repeat(r.ind) + r.text),
+    ['08:00 Gym', '-Shoes', 'Sub of old', 'Call bank', '[Sheet](https://example.com/s)'], 'a line under a done one moves up a level');
+  s.copyLines(all, tue.id);
+  assert.deepEqual(texts(tue.id), ['07:00 Wake', '08:00 Gym', '-Shoes', '12:00 Lunch', 'Sub of old', 'Call bank', '[Sheet](https://example.com/s)']);
+  assert.equal(s.linesOf(mon.id).length, 6, 'the originals stay');
+  assert.ok(s.linesOf(tue.id).every(l => !l.done), 'copies are not done');
+});
