@@ -7,7 +7,7 @@ export const state = {
   days: new Map(),    // id → { id, date, fold, arch }
   lines: new Map(),   // id → { id, c: container id (day, template or LATER), pos, text, ind, done, fold }
   tpls: new Map(),    // id → { id, name, pos, fold }
-  prefs: { hideDone: true, laterFold: false },
+  prefs: { hideDone: true, laterFold: false, accent: 'indigo' },
   // Sync bookkeeping: the signed-in account, the newest server time seen, and records changed here but not sent yet.
   sync: { uid: null, since: null, dirty: new Map() },   // dirty: record id → kind
 };
@@ -266,22 +266,29 @@ function unitsOf(rows) {
   return units;
 }
 
-// Where a line with this text goes in container c (not counting lines in skip): on a day, before the
-// first line timed later than it if it has a time; otherwise at the end.
-function indexFor(c, text, skip) {
-  const list = linesOf(c).filter(l => !skip.has(l.id)), t = state.days.has(c) ? clock(text) : null;
-  if (t == null) return list.length;
+// Where a line with this text goes in container c (not counting lines in skip). On a day: a line with a
+// time goes before the first line timed later than it, and one without goes at the start, after the
+// ones already put there (front: how many). Elsewhere (Later, templates): at the end.
+function indexFor(c, text, skip, front = 0) {
+  const list = linesOf(c).filter(l => !skip.has(l.id)), day = state.days.has(c), t = day ? clock(text) : null;
+  if (!day) return list.length;
+  if (t == null) return front;
   let prev = null;
   const i = list.findIndex(l => { const m = l.ind ? null : afterMidnight(prev, clock(l.text)); if (m != null) prev = m; return m != null && m > t; });
   return i < 0 ? list.length : i;
 }
 
 // Moves lines (in planner order) to another day, Later or a template as top-level lines. Each line goes
-// with the sub-items under it, placed by its time (see indexFor).
+// with the sub-items under it, placed by its time or at the start of the day (see indexFor).
 export function moveLines(lines, c) {
   lines = lines.map(l => state.lines.get(l.id)).filter(Boolean);   // as they are now
   const from = new Set(lines.map(l => l.c));
-  for (const unit of runs(lines).flatMap(unitsOf)) moveBlock(unit, c, indexFor(c, unit[0].text, new Set(unit.map(l => l.id))), 0);
+  let front = 0;   // untimed lines go to the start of a day, in order
+  for (const unit of runs(lines).flatMap(unitsOf)) {
+    const i = indexFor(c, unit[0].text, new Set(unit.map(l => l.id)), front);
+    if (i === front && clock(unit[0].text) == null && state.days.has(c)) front += unit.length;
+    moveBlock(unit, c, i, 0);
+  }
   for (const x of from) tidy(x);
   tidy(c);
 }
@@ -301,10 +308,15 @@ export function liveRows(lines) {
   return out;
 }
 
-// Adds copies of the lines that aren't done to a day (or Later), not done, each placed by its time.
+// Adds copies of the lines that aren't done to a day (or Later), not done, placed as in moveLines.
 export function copyLines(lines, c) {
   const rows = liveRows(lines.map(l => state.lines.get(l.id)).filter(Boolean)).filter(r => r.text.trim());
-  for (const unit of unitsOf(rows)) insert(c, indexFor(c, unit[0].text, new Set()), unit.map(r => ({ text: r.text, ind: r.ind - unit[0].ind })));
+  let front = 0;
+  for (const unit of unitsOf(rows)) {
+    const i = indexFor(c, unit[0].text, new Set(), front);
+    if (i === front && clock(unit[0].text) == null && state.days.has(c)) front += unit.length;
+    insert(c, i, unit.map(r => ({ text: r.text, ind: r.ind - unit[0].ind })));
+  }
   tidy(c);
 }
 

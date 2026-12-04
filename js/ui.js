@@ -59,10 +59,10 @@ export function sheet(title, ...body) {
 }
 export const closeSheet = () => dlg.close();
 
-// A sheet of actions: items are { label, run, primary?, danger?, checked?, hint? } or falsy (skipped).
+// A sheet of actions: items are { label, run, primary?, danger?, checked?, hint?, swatch? (a CSS background for a dot) } or falsy (skipped).
 export const choose = (title, items, ...extra) => sheet(title,
   ...items.filter(Boolean).map(it => h('button', { className: it.primary ? 'primary' : 'act' + (it.danger ? ' danger' : ''), onclick: () => { closeSheet(); it.run(); } },
-    h('span', {}, it.label), it.checked ? icon('check') : it.hint ? h('span', { className: 'hint' }, it.hint) : null)),
+    h('span', {}, it.swatch && Object.assign(h('i', { className: 'dot-c' }), { style: `background:${it.swatch}` }), it.label), it.checked ? icon('check') : it.hint ? h('span', { className: 'hint' }, it.hint) : null)),
   ...extra);
 
 // ---- Toast ----

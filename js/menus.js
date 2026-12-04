@@ -4,7 +4,7 @@ import {
   fillDays, replacePlanner, copyLines, liveRows, addToPlanner, importTemplateList, activeDays, archivedDays, templates, dayOn, ensureDay,
 } from './store.js';
 import { dayTitle, shortDay, today, addDays, weekday, importNote, importTemplates, exportText, linesText, safeUrl } from './parse.js';
-import { go, scrollToDate, shownCount } from './view.js';
+import { go, scrollToDate, shownCount, ACCENTS } from './view.js';
 import { undoLast, redoLast } from './edit.js';
 import { startSelect } from './select.js';
 import { unpack } from './backup.js';
@@ -102,7 +102,7 @@ function copyToDays(lines, count, done) {
     done();
     undoable(`Copied ${plural(count, 'line')} to ${plural(picked.length, 'day')}`, () => picked.forEach(d => copyLines(lines, ensureDay(d).id)));
   };
-  sheet('Copy to days', h('p', { className: 'note' }, `${plural(count, 'line')}, not done. Lines with a time go in time order; the rest at the end of the day.`),
+  sheet('Copy to days', h('p', { className: 'note' }, `${plural(count, 'line')}, not done. Lines with a time go in time order; the rest at the start of the day.`),
     h('div', { className: 'fill-rows' }, dates.map((d, k) => h('label', { className: 'fill-row check' }, boxes[k], h('span', {}, shortDay(d)),
       h('span', { className: 'hint' }, d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : dayOn(d) ? '' : 'Not planned yet')))), go);
 }
@@ -303,6 +303,12 @@ function restoreSheet(api, date) {
 
 // ---- App ----
 
+// The main color of the app, for this device. Black & white and Gray use no color at all.
+function colorSheet() {
+  choose('Color', Object.entries(ACCENTS).map(([key, [label, swatch]]) =>
+    ({ label, swatch, checked: (state.prefs.accent ?? 'indigo') === key, run: () => setPref('accent', key) })));
+}
+
 export const mainMenu = () => choose('Planner', [
   canUndo() && { label: 'Undo last change', run: undoLast },
   canRedo() && { label: 'Redo', run: redoLast },
@@ -311,6 +317,7 @@ export const mainMenu = () => choose('Planner', [
   { label: 'Templates', hint: String(templates().length), run: () => go('tpl') },
   { label: 'Archive', hint: String(archivedDays().length), run: () => go('arch') },
   { label: 'Show done lines', checked: !state.prefs.hideDone, run: () => setPref('hideDone', !state.prefs.hideDone) },
+  { label: 'Color', hint: ACCENTS[state.prefs.accent]?.[0] ?? 'Indigo', run: colorSheet },
   account.on && { label: 'Sync', hint: syncHint(), run: () => (!account.fb ? toast('Still connecting. Try again in a moment.') : account.user ? accountSheet() : signInSheet()) },
   account.user && { label: 'Backups', hint: account.backupError ? 'Problem' : '', run: backupsSheet },
   { label: 'Import planner note…', run: importSheet },

@@ -62,7 +62,22 @@ export function scrollToNow() {
   else scrollToDate(t);
 }
 
+// The main color: set on the page (html[data-accent]) and remembered in a small key, so the next
+// start can use it before anything else is drawn (see the script in index.html).
+export const ACCENTS = {
+  indigo: ['Indigo', '#2b58d4'], blue: ['Blue', '#0a6cff'], teal: ['Teal', '#0e8a8c'], green: ['Green', '#1b8a49'],
+  orange: ['Orange', '#cf6208'], pink: ['Pink', '#d0306a'], gray: ['Gray', '#5b6270'],
+  mono: ['Black & white', 'linear-gradient(90deg, #16181d 50%, #fff 50%)'],
+};
+function applyAccent() {
+  const a = ACCENTS[state.prefs.accent] ? state.prefs.accent : 'indigo', root = document.documentElement;
+  if ((root.dataset.accent ?? 'indigo') === a) return;
+  if (a === 'indigo') delete root.dataset.accent; else root.dataset.accent = a;
+  try { localStorage.setItem('planner.accent', a); } catch { /* storage blocked */ }
+}
+
 export function render() {
+  applyAccent();
   const t = today();
   const finding = ui.screen === 'plan' && ui.finding && ui.query.trim();
   const list = finding ? searchSections(t) : ui.screen === 'plan' ? planSections(t) : ui.screen === 'tpl' ? tplSections() : archiveSections();
