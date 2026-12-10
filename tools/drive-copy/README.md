@@ -12,9 +12,11 @@ so it can't break it. Drive access is limited to files the script creates itself
    - Open `appsscript.json`, select all, and paste the contents of [appsscript.json](appsscript.json).
    - Open `Code.gs`, select all, and paste the contents of [Code.gs](Code.gs).
    - Save (⌘S).
+   - Next to **Services** (left), click **+**, pick **Drive API**, click **Add**. This switches on Drive for the
+     script; without it Drive answers "Google Drive API has not been used in project … or it is disabled".
 4. **Project Settings** → **Script properties** → **Add script property** twice:
    - `EMAIL`: your planner sign-in email
-   - `PASSWORD`: your planner password (setup deletes it once it has signed in)
+   - `PASSWORD`: your planner password (setup deletes it once the first copy is saved)
 
    Click **Save script properties**.
 5. **Editor** → in the function menu at the top, pick **setup** → **Run**.
@@ -23,6 +25,9 @@ so it can't break it. Drive access is limited to files the script creates itself
    - It asks for: only the specific Drive files you use with this app; connecting to an external service (the
      planner's database); running when you're not present (the every-minute timer). Click **Allow**.
 6. The **Execution log** ends with `Done. "Planner (live copy)" is in the Drive of …`. That's it.
+7. Optional: in Drive, make a folder (say **Planner**) and drag the files into it: "Planner (live copy)",
+   "Planner (live copy) data" and the script, "Planner live copy". The script keeps updating them there; a file
+   you delete is made again in My Drive (the script can't see your folders), so move it back once.
 
 ### If setup says "The planner key refuses requests from Apps Script"
 
