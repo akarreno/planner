@@ -35,6 +35,7 @@ No framework and no build step: plain ES modules, plus a trimmed Firebase bundle
 | `js/app.js`, `js/main.js` | Startup and tap routing; `main.js` is the hosted entry |
 | `js/config.js` | The Firebase project's web settings (public by design) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline cache, automatic updates, and Home Screen app |
+| `tools/drive-copy/` | Optional Google Apps Script that keeps a read-only Markdown copy of the planner in your own Drive |
 | `firestore.rules` | Each account can read and write only its own planner and backups |
 
 ## Data
