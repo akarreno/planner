@@ -3,7 +3,7 @@ import {
   state, LATER, accent, setAccent, tx, tidy, canUndo, canRedo, restoreCopy, update, add, remove, uid, setPref, linesOf, moveBlock, moveLines, removeLines, removeDay,
   fillDays, replacePlanner, copyLines, liveRows, addToPlanner, importTemplateList, activeDays, archivedDays, templates, dayOn, ensureDay,
 } from './store.js';
-import { dayTitle, shortDay, today, addDays, weekday, importNote, importTemplates, exportText, linesText, safeUrl } from './parse.js';
+import { dayTitle, shortDay, today, addDays, weekday, importNote, importTemplates, exportText, linesText, safeUrl, clock, shiftTime } from './parse.js';
 import { go, scrollToDate, shownCount, ACCENTS } from './view.js';
 import { undoLast, redoLast } from './edit.js';
 import { startSelect } from './select.js';
@@ -84,6 +84,49 @@ export function copySheet(lines, done = () => {}) {
     { label: 'Copy as text', hint: n, run: () => { done(); copy(linesText(rows)); } },
     { label: 'Copy to days…', hint: n, run: () => copyToDays(lines, rows.length, done) },
   ]);
+}
+
+// Time…: moves the times of the selected lines earlier or later, a step per tap, each its own undo.
+// With "Also move everything after these", the timed lines after the last selected one in each day move too.
+// Times past midnight wrap and stay on the same day. done runs when the sheet's Done is tapped.
+export function timeSheet(lines, done = () => {}) {
+  const ids = lines.map(l => l.id);
+  const after = h('input', { type: 'checkbox', checked: state.prefs.shiftAfter, onchange: e => setPref('shiftAfter', e.target.checked) });
+  const preview = h('p', { className: 'note' }), status = h('span', { className: 'hint' });
+  const steps = [];   // undo for each tap, newest last (the toast would sit behind this sheet)
+  const back = h('button', { className: 'done-btn', disabled: true, onclick: () => { steps.pop()?.(); back.disabled = !steps.length; status.textContent = 'Undone'; show(); } }, 'Undo');
+  const affected = () => {
+    const picked = ids.map(id => state.lines.get(id)).filter(Boolean), set = new Set(picked.map(l => l.id));
+    if (after.checked) for (const c of new Set(picked.map(l => l.c))) {
+      const list = linesOf(c), last = Math.max(...list.map((l, i) => (set.has(l.id) ? i : -1)));
+      for (const l of list.slice(last + 1)) set.add(l.id);
+    }
+    return [...set].map(id => state.lines.get(id)).filter(Boolean);
+  };
+  const show = () => {
+    const first = ids.map(id => state.lines.get(id)).find(l => l && clock(l.text) != null);
+    preview.textContent = first ? `Now: ${first.text}` : 'None of the selected lines starts with a time.';
+  };
+  const amount = d => (Math.abs(d) >= 60 ? `${Math.abs(d) / 60} h` : `${Math.abs(d)} min`);
+  const shift = d => {
+    const timed = affected().filter(l => clock(l.text) != null);
+    const untimed = ids.map(id => state.lines.get(id)).filter(l => l?.text.trim() && clock(l.text) == null).length;   // blank lines don't count
+    if (!timed.length) { status.textContent = 'None of these lines starts with a time.'; return; }
+    const note = untimed ? ` · ${plural(untimed, 'line')} without a time` : '';
+    steps.push(tx(() => timed.forEach(l => update(state.lines, l.id, { text: shiftTime(l.text, d) }))));
+    back.disabled = false;
+    status.textContent = `Moved ${plural(timed.length, 'line')} ${amount(d)} ${d > 0 ? 'later' : 'earlier'}${note}`;
+    show();
+  };
+  const row = steps => h('div', { className: 'shift-row' }, steps.map(d => h('button', { className: 'act shift', onclick: () => shift(d) }, `${d > 0 ? '+' : '−'}${Math.abs(d) >= 60 ? Math.abs(d) / 60 + 'h' : Math.abs(d)}`)));
+  sheet('Move times',
+    h('p', { className: 'field' }, 'Earlier'), row([-10, -20, -30, -60, -120]),
+    h('p', { className: 'field' }, 'Later'), row([10, 20, 30, 60, 120]),
+    h('label', { className: 'fill-row check' }, after, h('span', {}, 'Also move everything after these, that day')),
+    preview,
+    h('div', { className: 'shift-status' }, status, back),
+    h('button', { className: 'primary', onclick: () => { closeSheet(); done(); } }, 'Done'));
+  show();
 }
 
 // A list of the next two weeks with a checkbox each; the lines are added to every ticked day, placed by time.

@@ -184,3 +184,16 @@ test('the day changes at midnight', () => {
   assert.equal(today(new Date(2026, 8, 30, 23, 59)), '2026-09-30');
   assert.equal(today(new Date(2026, 9, 1, 0, 0)), '2026-10-01');
 });
+
+test('shifting a line’s time moves both ends of a range, keeps markers, and wraps past midnight', async () => {
+  const { shiftTime } = await import('../js/parse.js');
+  assert.equal(shiftTime('12:20 Pre Entrenador', 30), '12:50 Pre Entrenador');
+  assert.equal(shiftTime('13:00 - 14:40 Gym', 30), '13:30 - 15:10 Gym');
+  assert.equal(shiftTime('≈ 15:30 Coffee (?)', -20), '≈ 15:10 Coffee (?)');
+  assert.equal(shiftTime('< 01:00 Dormir', 60), '< 02:00 Dormir');
+  assert.equal(shiftTime('23:30 Late call', 60), '00:30 Late call', 'past midnight, same day');
+  assert.equal(shiftTime('23:00 - 04:00 ? Fly 3.0 ?', -120), '21:00 - 02:00 ? Fly 3.0 ?');
+  assert.equal(shiftTime('00:10 Sleep', -20), '23:50 Sleep');
+  assert.equal(shiftTime('— Complex 19: Thu Dec 17 + 1?', 30), '— Complex 19: Thu Dec 17 + 1?', 'no time at the start: unchanged');
+  assert.equal(shiftTime('Call at 14:00', 30), 'Call at 14:00', 'only a time at the start moves');
+});

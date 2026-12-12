@@ -3,7 +3,7 @@
 // and Shift-click with a mouse, and Select lines in the menu.
 import { state, LATER, block, activeDays, templates } from './store.js';
 import { main, ui, render, shownCount } from './view.js';
-import { moveSheet, moveNext, nextAction, setDone, removeWithUndo, copySheet } from './menus.js';
+import { moveSheet, setDone, removeWithUndo, copySheet, timeSheet } from './menus.js';
 
 const $ = id => document.getElementById(id);
 const bar = $('selbar');
@@ -62,13 +62,10 @@ export function chosen() {
 }
 
 function sync() {
-  const lines = chosen(), n = lines.length, next = n ? nextAction(lines) : null;
+  const lines = chosen(), n = lines.length;
   const shown = shownCount(lines);
   $('sel-count').textContent = n ? `${shown} line${shown === 1 ? '' : 's'} selected` : 'Tap lines to select them';
   for (const b of bar.querySelectorAll('[data-sel]')) b.disabled = !n;
-  const nextBtn = bar.querySelector('[data-sel="next"]');
-  nextBtn.disabled = !next;
-  nextBtn.lastChild.textContent = next?.label ?? 'Next day';
   bar.querySelector('[data-sel="done"]').lastChild.textContent = n && lines.every(l => l.done) ? 'Not done' : 'Done';
   render();
 }
@@ -81,8 +78,9 @@ bar.addEventListener('click', e => {
   if (!lines.length) return;
   if (b.dataset.sel === 'move') return moveSheet(lines, endSelect);   // stays in select mode if the sheet is closed
   if (b.dataset.sel === 'copy') return copySheet(lines, endSelect);
+  if (b.dataset.sel === 'time') return timeSheet(lines, endSelect);
   endSelect();
-  ({ next: moveNext, done: setDone, delete: removeWithUndo })[b.dataset.sel](lines);
+  ({ done: setDone, delete: removeWithUndo })[b.dataset.sel](lines);
 });
 
 // Escape leaves select mode; Delete or Backspace deletes the selected lines (they can be undone).

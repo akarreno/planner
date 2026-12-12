@@ -8,7 +8,7 @@ export const state = {
   lines: new Map(),   // id → { id, c: container id (day, template or LATER), pos, text, ind, done, fold }
   tpls: new Map(),    // id → { id, name, pos, fold }
   cfg: new Map(),     // settings that follow the person across devices: 'settings' → { id, accent }
-  prefs: { hideDone: true, laterFold: false },   // settings that stay on this device
+  prefs: { hideDone: true, laterFold: false, shiftAfter: false },   // settings that stay on this device
   // Sync bookkeeping: the signed-in account, the newest server time seen, and records changed here but not sent yet.
   sync: { uid: null, since: null, dirty: new Map() },   // dirty: record id → kind
 };

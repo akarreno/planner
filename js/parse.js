@@ -256,6 +256,10 @@ export function fitTime(prev, t, next) {
   return (s % 1440 + 1440) % 1440;
 }
 
+// The line's times moved by d minutes (both ends of a range), wrapping past midnight on the same day.
+// A line without a time at its start comes back unchanged.
+export const shiftTime = (text, d) => { const m = clock(text); return m == null ? text : withTime(text, m + d); };
+
 // The line with its start time set to m. A range keeps its length; markers like ≈ and < stay.
 export function withTime(text, m) {
   const h = HEAD.exec(text);
