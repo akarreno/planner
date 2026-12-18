@@ -86,7 +86,8 @@ export function copySheet(lines, done = () => {}) {
   ]);
 }
 
-// Time…: moves the times of the selected lines earlier or later, a step per tap, each its own undo.
+// Time…: moves the times of the selected lines earlier or later (5, 10, 20, 30 min or 1 h), a step per tap,
+// each its own undo; taps add up, so 5 + 10 makes 15.
 // With "Also move everything after these", the timed lines after the last selected one in each day move too.
 // Times past midnight wrap and stay on the same day. done runs when the sheet's Done is tapped.
 export function timeSheet(lines, done = () => {}) {
@@ -120,8 +121,8 @@ export function timeSheet(lines, done = () => {}) {
   };
   const row = steps => h('div', { className: 'shift-row' }, steps.map(d => h('button', { className: 'act shift', onclick: () => shift(d) }, `${d > 0 ? '+' : '−'}${Math.abs(d) >= 60 ? Math.abs(d) / 60 + 'h' : Math.abs(d)}`)));
   sheet('Move times',
-    h('p', { className: 'field' }, 'Earlier'), row([-10, -20, -30, -60, -120]),
-    h('p', { className: 'field' }, 'Later'), row([10, 20, 30, 60, 120]),
+    h('p', { className: 'field' }, 'Earlier'), row([-5, -10, -20, -30, -60]),
+    h('p', { className: 'field' }, 'Later'), row([5, 10, 20, 30, 60]),
     h('label', { className: 'fill-row check' }, after, h('span', {}, 'Also move everything after these, that day')),
     preview,
     h('div', { className: 'shift-status' }, status, back),
